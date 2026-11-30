@@ -12,6 +12,8 @@
 #include "can-primary-api.h"
 #include "can-primary.h"
 
+#include "bootloader-api.h"
+
 enum CanCommunicationReturnCode can_communication_router_api_receive_primary(struct CanCommunicationFrame *frame) {
     if (frame == nullptr) {
         return CAN_COMMUNICATION_RC_NULL_POINTER;
@@ -27,8 +29,13 @@ enum CanCommunicationReturnCode can_communication_router_api_receive_primary(str
     }
 
     switch (frame->id) {
-        // TODO: Implement dispatching for bootloader messages
+        case CAN_PRIMARY_MESSAGE_FRAME_ID_PIPOFLASHINGRX:
+            bootloader_api_reboot();
+            break;
         default:
+            if (frame->id >= BOOTLOADER_CAN_FLASH_ID_MIN && frame->id <= BOOTLOADER_CAN_FLASH_ID_MAX) {
+                EAGLETRT_API_UNUSED(bootloader_api_note_flash_activity());
+            }
             break;
     }
 

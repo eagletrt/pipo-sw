@@ -10,6 +10,9 @@
 #include "eagletrt-fsm.h"
 #include "post-api.h"
 #include "scheduler-api.h"
+#include "bootloader-api.h"
+#include "can-communication-api.h"
+#include "can-communication.h"
 
 EAGLETRT_STATIC struct FSMHandler fsm_handler;
 
@@ -53,9 +56,21 @@ struct Transition idle_transition_list[] = {
 
 void prv_idle(void *data) {
     EAGLETRT_API_UNUSED(data);
+    if (can_communication_api_process_rx(CAN_COMMUNICATION_NETWORK_PRIMARY) != CAN_COMMUNICATION_RC_OK) {
+        fsm_api_transition_to(&fsm_handler, PIPO_FSM_FATAL);
+        return;
+    }
     enum TasksReturnCode rc = scheduler_api_task_routine();
     if (rc != TASKS_RC_OK) {
         fsm_api_transition_to(&fsm_handler, PIPO_FSM_FATAL);
+        return;
+    }
+    if (bootloader_api_is_flashing()) {
+        if (bootloader_api_watchdog_restart() != BOOTLOADER_RC_OK) {
+            fsm_api_transition_to(&fsm_handler, PIPO_FSM_FATAL);
+        } else {
+            fsm_api_transition_to(&fsm_handler, PIPO_FSM_FLASH);
+        }
     }
 }
 // ___________________
@@ -68,7 +83,18 @@ struct Transition flash_transition_list[] = {
 
 void prv_flash(void *data) {
     EAGLETRT_API_UNUSED(data);
-    return;
+    if (scheduler_api_watchdog_routine() != WATCHDOG_RC_OK) {
+        fsm_api_transition_to(&fsm_handler, PIPO_FSM_FATAL);
+        return;
+    }
+    if (bootloader_api_is_flashing() == false) {
+        fsm_api_transition_to(&fsm_handler, PIPO_FSM_IDLE);
+        return;
+    }
+    if (can_communication_api_process_rx(CAN_COMMUNICATION_NETWORK_PRIMARY) != CAN_COMMUNICATION_RC_OK) {
+        fsm_api_transition_to(&fsm_handler, PIPO_FSM_FATAL);
+        return;
+    }
 }
 // ___________________
 

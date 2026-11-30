@@ -68,11 +68,7 @@ EAGLETRT_STATIC uint32_t prv_get_tick(void) {
     return timebase_get_tick(&handler.timebase);
 }
 
-enum SchedulerReturnCode scheduler_api_init(uint32_t ms_resolution, watchdog_timeout_callback watchdog_callback) {
-    if (watchdog_callback == NULL) {
-        return SCHEDULER_RC_NULL_POINTER;
-    }
-
+enum SchedulerReturnCode scheduler_api_init(uint32_t ms_resolution) {
     memset(&handler, 0, sizeof(handler));
 
     enum TimebaseReturnCode timebase_rc = timebase_api_init(&handler.timebase, ms_resolution);
@@ -95,11 +91,6 @@ enum SchedulerReturnCode scheduler_api_init(uint32_t ms_resolution, watchdog_tim
         return SCHEDULER_RC_ERROR;
     }
 
-    watchdog_rc = watchdogs_api_init_watchdog(&handler.watchdog, 100U, watchdog_callback);
-    if (watchdog_rc != WATCHDOG_RC_OK) {
-        return SCHEDULER_RC_ERROR;
-    }
-
     return SCHEDULER_RC_OK;
 }
 
@@ -115,16 +106,28 @@ uint32_t scheduler_api_get_tick(void) {
     return timebase_get_tick(&handler.timebase);
 }
 
-enum WatchdogReturnCode scheduler_api_watchdog_start(void) {
-    return watchdogs_api_watchdog_start(&handler.watchdogs_handler, &handler.watchdog);
+enum WatchdogReturnCode scheduler_api_watchdog_start(struct Watchdog *watchdog) {
+    return watchdogs_api_watchdog_start(&handler.watchdogs_handler, watchdog);
 }
 
-enum WatchdogReturnCode scheduler_api_watchdog_stop(void) {
-    return watchdogs_api_watchdog_stop(&handler.watchdogs_handler, &handler.watchdog);
+enum WatchdogReturnCode scheduler_api_watchdog_stop(struct Watchdog *watchdog) {
+    return watchdogs_api_watchdog_stop(&handler.watchdogs_handler, watchdog);
 }
 
-enum WatchdogReturnCode scheduler_api_watchdog_feed(void) {
-    return watchdogs_api_watchdog_feed(&handler.watchdogs_handler, &handler.watchdog);
+enum WatchdogReturnCode scheduler_api_watchdog_init(struct Watchdog *watchdog, uint32_t timeout, watchdog_timeout_callback callback) {
+    return watchdogs_api_init_watchdog(watchdog, timeout, callback);
+}
+enum WatchdogReturnCode scheduler_api_watchdog_restart(struct Watchdog *watchdog) {
+    return watchdogs_api_watchdog_restart(&handler.watchdogs_handler, watchdog);
+}
+enum WatchdogReturnCode scheduler_api_watchdog_reset(struct Watchdog *watchdog) {
+    return watchdogs_api_watchdog_reset(&handler.watchdogs_handler, watchdog);
+}
+enum WatchdogReturnCode scheduler_api_watchdog_pet(struct Watchdog *watchdog) {
+    return watchdogs_api_watchdog_pet(&handler.watchdogs_handler, watchdog);
+}
+enum WatchdogReturnCode scheduler_api_watchdog_routine(void) {
+    return watchdogs_api_routine(&handler.watchdogs_handler);
 }
 
 enum TasksReturnCode scheduler_api_task_start(enum TaskList task_id) {
