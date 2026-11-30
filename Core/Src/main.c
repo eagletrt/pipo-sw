@@ -77,8 +77,8 @@ static void VectorBase_Config(void) {
     SCB->VTOR = (unsigned long)&g_pfnVectors[0];
 }
 
-EAGLETRT_STATIC void prv_watchdog_callback(void) {
-    // TODO: Add watchdog timeout handling.
+EAGLETRT_STATIC void prv_reboot(void) {
+    NVIC_SystemReset();
 }
 
 /* USER CODE END 0 */
@@ -119,7 +119,7 @@ int main(void) {
         .read_voltages = adc_signals_start_conversion,
         .mux_set = mux_set_address,
         .timebase_ms_resolution = 1,
-        .watchdog_callback = prv_watchdog_callback
+        .reboot_callback = prv_reboot
     };
 
     /* USER CODE END SysInit */

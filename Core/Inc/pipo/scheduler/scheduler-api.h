@@ -13,16 +13,13 @@
 /*!
  * \brief Initializes the task scheduler.
  *
- * \details Initializes the timebase, configured tasks, watchdog pool, and one
- * watchdog with a timeout of 100 ticks.
+ * \details Initializes the timebase, configured tasks, and watchdog pool.
  * \param ms_resolution Duration of one timebase tick, in milliseconds.
- * \param watchdog_callback Function called when the watchdog times out.
  *
  * \retval SCHEDULER_RC_OK Initialization succeeded.
  * \retval SCHEDULER_RC_ERROR Initialization failed.
- * \retval SCHEDULER_RC_NULL_POINTER NULL watchdog_callback was given
  */
-enum SchedulerReturnCode scheduler_api_init(uint32_t ms_resolution, watchdog_timeout_callback watchdog_callback);
+enum SchedulerReturnCode scheduler_api_init(uint32_t ms_resolution);
 
 /*!
  * \brief Runs scheduled tasks that are due.
@@ -68,7 +65,7 @@ uint32_t scheduler_api_get_tick(void);
  * \retval WATCHDOG_RC_UNINITIALIZED The scheduler watchdog is not initialized.
  * \retval WATCHDOG_RC_ERROR The watchdog could not be scheduled.
  */
-enum WatchdogReturnCode scheduler_api_watchdog_start(void);
+enum WatchdogReturnCode scheduler_api_watchdog_start(struct Watchdog *watchdog);
 
 /*!
  * \brief Stops the scheduler watchdog.
@@ -79,10 +76,10 @@ enum WatchdogReturnCode scheduler_api_watchdog_start(void);
  * \retval WATCHDOG_RC_UNINITIALIZED The scheduler watchdog is not initialized.
  * \retval WATCHDOG_RC_ERROR The watchdog could not be removed from the schedule.
  */
-enum WatchdogReturnCode scheduler_api_watchdog_stop(void);
+enum WatchdogReturnCode scheduler_api_watchdog_stop(struct Watchdog *watchdog);
 
 /*!
- * \brief Feeds the scheduler watchdog to extend its deadline.
+ * \brief Pets the scheduler watchdog.
  * \retval WATCHDOG_RC_OK The watchdog deadline was extended.
  * \retval WATCHDOG_RC_NOT_RUNNING The watchdog is not running.
  * \retval WATCHDOG_RC_TIMED_OUT The watchdog has already timed out.
@@ -91,7 +88,39 @@ enum WatchdogReturnCode scheduler_api_watchdog_stop(void);
  * \retval WATCHDOG_RC_UNINITIALIZED The scheduler watchdog is not initialized.
  * \retval WATCHDOG_RC_ERROR The watchdog could not be rescheduled.
  */
-enum WatchdogReturnCode scheduler_api_watchdog_feed(void);
+enum WatchdogReturnCode scheduler_api_watchdog_pet(struct Watchdog *watchdog);
+
+/*!
+ * \brief Initializes a watchdog.
+ * \param[in] watchdog Watchdog instance to initialize.
+ * \param[in] timeout Timeout in scheduler ticks.
+ * \param[in] callback Function called when the watchdog times out.
+ * \retval WATCHDOG_RC_OK The watchdog was initialized.
+ * \retval WATCHDOG_RC_NULL_POINTER The watchdog or callback is null.
+ * \retval WATCHDOG_RC_ERROR The timeout is zero or the watchdog is already initialized.
+ */
+enum WatchdogReturnCode scheduler_api_watchdog_init(struct Watchdog *watchdog, uint32_t timeout, watchdog_timeout_callback callback);
+
+/*!
+ * \brief Restarts a watchdog regardless of its current state.
+ * \param[in] watchdog Watchdog instance to restart.
+ * \retval WATCHDOG_RC_OK The watchdog was restarted.
+ * \retval WATCHDOG_RC_NULL_POINTER The watchdog or scheduler tick getter is null.
+ * \retval WATCHDOG_RC_UNINITIALIZED The watchdog has not been initialized.
+ * \retval WATCHDOG_RC_TEMPORAL_DISCONTINUITY The scheduler tick moved backwards.
+ * \retval WATCHDOG_RC_ERROR The watchdog could not be scheduled.
+ */
+enum WatchdogReturnCode scheduler_api_watchdog_restart(struct Watchdog *watchdog);
+
+/*!
+ * \brief Checks for expired watchdogs and runs their callbacks.
+ * \details Call periodically while watchdog timeouts should be monitored.
+ * \retval WATCHDOG_RC_OK The routine completed successfully.
+ * \retval WATCHDOG_RC_NULL_POINTER The scheduler tick getter is unavailable.
+ * \retval WATCHDOG_RC_TEMPORAL_DISCONTINUITY The scheduler tick moved backwards.
+ * \retval WATCHDOG_RC_ERROR The routine could not process scheduled watchdogs.
+ */
+enum WatchdogReturnCode scheduler_api_watchdog_routine(void);
 
 /*!
  * \brief Enables a scheduled task.
